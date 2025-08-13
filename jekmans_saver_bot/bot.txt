@@ -1,0 +1,30 @@
+import os
+from telegram import Update
+from telegram.ext import ApplicationBuilder, MessageHandler, filters, ContextTypes
+import yt_dlp
+
+TOKEN = "7367145908:AAG5SwO_RYt1UDowXb9l1PKUTVQA5rmqx7U"
+
+async def download(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    url = update.message.text.strip()
+    if not url.startswith("http"):
+        await update.message.reply_text("Пришлите ссылку на видео или фото.")
+        return
+    await update.message.reply_text("Скачиваю, подождите...")
+
+    ydl_opts = {'outtmpl': 'video.%(ext)s'}
+    try:
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            info = ydl.extract_info(url, download=True)
+            filename = ydl.prepare_filename(info)
+
+        await update.message.reply_document(open(filename, 'rb'))
+        os.remove(filename)
+    except Exception as e:
+        await update.message.reply_text(f"Ошибка: {e}")
+
+app = ApplicationBuilder().token(TOKEN).build()
+app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, download))
+
+print("Бот запущен...")
+app.run_polling()
